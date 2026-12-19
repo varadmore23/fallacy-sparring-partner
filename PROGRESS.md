@@ -1,0 +1,9 @@
+# Fallacy Sparring Partner
+- [x] 0 Architecture approved. Nib, Playful Rival, English.
+- [x] 1 Foundation and themes. Install, typecheck, lint, 1 test and production build passed.
+- [ ] 2 Structured Gemini turns and disputes.
+- [ ] 3 Guest duel arena.
+- [ ] 4 Auth and profile. Prompt for sign-in when saving guest progress. Attach accepted guest turns exactly once after successful login. Keep IndexedDB account-scoped and design authenticated synchronization. Include dashboard, demo data and import/export.
+- [ ] 5 Landing, onboarding, polish, accessibility and OG image.
+- [ ] 6 Golden evals, measured precision/recall and regression suite.
+- [ ] 7 GitHub and Vercel preview and production verification.
