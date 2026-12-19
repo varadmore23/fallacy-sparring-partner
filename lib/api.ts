@@ -1,0 +1,56 @@
+import {turnInput,disputeInput,type Setup,type TurnResult,type Verdict} from "./contracts";
+import {DuelError,generateValidated,validateTurn,verdict} from "./llm";
+import {createLimiter} from "./limits";
+type Entry={message:string,result:TurnResult,reviews:Map<number,Verdict>};
+type Session={setup:Setup,entries:Entry[],expires:number,busy:boolean,last?:{key:string,value:unknown}};
+const runtime=globalThis as typeof globalThis & {nibRuntime?:{sessions:Map<string,Session>,reserve:ReturnType<typeof createLimiter>}};
+const {sessions,reserve}=runtime.nibRuntime??={sessions:new Map<string,Session>(),reserve:createLimiter()};
+export async function handle(req:Request,mode:"turn"|"dispute"){
+ const send=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}});
+ try{
+  const origin=req.headers.get("origin");
+  if(origin && new URL(origin).host!==new URL(req.url).host)return send({error:"Open the arena to make a move."},403);
+  if(!req.headers.get("content-type")?.includes("application/json"))return send({error:"Expected JSON."},415);
+  const reader=req.body?.getReader();if(!reader)return send({error:"Missing move."},400);
+  const chunks:Uint8Array[]=[];let size=0;
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>10000){await reader.cancel();return send({error:"That move is too long."},413)}chunks.push(value)}
+  let raw;try{raw=JSON.parse(Buffer.concat(chunks).toString())}catch{return send({error:"Unreadable move."},400)}
+  const parsed=(mode==="turn"?turnInput:disputeInput).safeParse(raw);
+  if(!parsed.success)return send({error:"Check the topic, move length and turn number."},400);
+  const input=parsed.data,now=Date.now();
+  for(const [id,s] of sessions)if(!s.busy&&s.expires<=now)sessions.delete(id);
+  let session=sessions.get(input.session);
+  if(!session){
+   if(!("message" in input)||input.index!==0)throw new DuelError(410,"My scratchpad expired. Start a fresh duel.");
+   if(sessions.size>=512)throw new DuelError(503,"My desk is full. Try again soon.");
+   session={setup:input.setup,entries:[],expires:now+3600000,busy:false};sessions.set(input.session,session);
+  }
+  const key=JSON.stringify(input);
+  if(session.last?.key===key)return send(session.last.value);
+  if(session.busy)throw new DuelError(409,"One move at a time, sparring partner.");
+  session.busy=true;session.expires=now+3600000;
+  const ip=process.env.VERCEL?req.headers.get("x-vercel-forwarded-for")?.split(",")[0]??"unknown":"local";
+  const budget=()=>reserve(ip);
+  try{
+   let value:unknown;
+   if("message" in input){
+    if(input.index!==session.entries.length||JSON.stringify(input.setup)!==JSON.stringify(session.setup))throw new DuelError(409,"That move does not match my scratchpad.");
+    const history=session.entries.slice(-6).map(e=>({user:e.message,nib:e.result.reply}));
+    const result=await generateValidated("turn",{...session.setup,history,summary:session.entries.at(-1)?.result.summary??"",message:input.message},r=>validateTurn(r,input.message),budget);
+    session.entries.push({message:input.message,result,reviews:new Map()});
+    value={reply:result.reply,mood:result.mood,flags:result.flags};
+   }else{
+    const entry=session.entries[input.turn],flag=entry?.result.flags[input.flag];
+    if(!flag)throw new DuelError(400,"I cannot find that annotation.");
+    let review=entry.reviews.get(input.flag);
+    if(!review){
+     const history=session.entries.slice(Math.max(0,input.turn-6),input.turn).map(e=>({user:e.message,nib:e.result.reply}));
+     review=await generateValidated("dispute",{...session.setup,history,message:entry.message,flag},r=>verdict.parse(r),budget);
+     entry.reviews.set(input.flag,review);
+    }
+    value=review;
+   }
+   session.last={key,value};return send(value);
+  }finally{session.busy=false;if(!session.entries.length)sessions.delete(input.session)}
+ }catch(err){return err instanceof DuelError?send({error:err.message},err.status):send({error:"My pen stalled. Try another move."},500)}
+}
