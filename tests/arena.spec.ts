@@ -10,7 +10,7 @@ test("guest practice, unavailable provider, then controlled annotated turn", asy
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name: string) => page.getByRole("button", { name });
   await page.goto("http://localhost:3000/arena");
-  for (const width of [1280, 360]) {
+  for (const width of [1280, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -59,4 +59,18 @@ test("guest practice, unavailable provider, then controlled annotated turn", asy
   await button("Dispute this flag").click();
   await expect(page.getByText("Marked wrong · excluded")).toBeVisible();
   expect(errors).toEqual([]);
+});
+test("keyboard onboarding remembers a local nickname and tone", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3000/");
+  await page.getByLabel("What should I call you").fill("Rae");
+  await page.getByLabel("Nib’s tone").selectOption("Gentle Coach");
+  await page.locator("#topic").fill("Library funding");
+  await page.locator("#topic").press("Enter");
+  await expect(page.locator("textarea")).toBeFocused();
+  await expect(page.getByText(/Rae, Take your time/)).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#nickname")).toHaveValue("Rae");
+  await expect(page.getByLabel("Nib’s tone")).toHaveValue("Gentle Coach");
 });

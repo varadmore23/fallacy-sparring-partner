@@ -1,4 +1,5 @@
 "use client";
+import { Nib } from "./nib";
 import { useRef, useState } from "react";
 import {
   ResponsiveContainer,
@@ -15,11 +16,40 @@ import { backup, metrics, example, type Duel } from "../lib/profile";
 import { persist, unlock, type Account } from "../lib/vault";
 function Dashboard({ duels, demo }: { duels: Duel[]; demo: boolean }) {
   const m = metrics(duels);
+  const lastWeek = metrics(
+    duels.map((d) => ({
+      ...d,
+      moves: d.moves.filter((move) => {
+        const date = new Date(move.at);
+        const today = new Date();
+        const age =
+          (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+            Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) /
+          86400000;
+        return age >= 7 && age < 14;
+      }),
+    })),
+  );
   const current = m.weeks[7],
     previous = m.weeks[6];
   return (
     <>
       <h2>{demo ? "Demo notebook" : "Reasoning profile"}</h2>
+      {!demo && (
+        <div className="coach">
+          <Nib mood={m.streak >= 2 ? "celebrating" : "impressed"} />
+          <p>
+            {m.streak >= 2 && <strong>{m.streak} days in a row! </strong>}
+            {lastWeek.common !== "None"
+              ? "Last week your most frequent flag was " +
+                lastWeek.common +
+                ". Let’s see how you handle it this week."
+              : m.total
+                ? "For your next move, try naming one thing that would change your mind."
+                : "I’ll keep track of the turns you save here."}
+          </p>
+        </div>
+      )}
       <div className="stats">
         <div>
           Reasoning Score<strong>{m.score ?? "—"}</strong>

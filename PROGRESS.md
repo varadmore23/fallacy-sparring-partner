@@ -4,7 +4,7 @@
 - [x] 2 Structured Gemini turns and disputes. Install, typecheck, lint, 6 tests and build passed. Missing-key response verified. Live model verified during Phase 4.
 - [x] 3 Guest duel arena. Install, typecheck, lint, 6 unit tests, production build and Chromium smoke test passed. Controlled replies only. Progressive reveal after validation.
 - [x] 4 Local encrypted sign-in, explicit save, charts, history, demo, JSON backups. Live Gemini flag, redirect, login and backup restore verified in Chromium. Install, typecheck, lint, 8 tests and build passed. Cross-device transfer via export and import.
-- [ ] 5 Landing, onboarding, polish, accessibility and OG image.
+- [x] 5 Concise opposing points, onboarding, landing and notebook polish, OG image, keyboard and reduced-motion checks. Install, typecheck, lint, production build, 11 unit tests and 2 Chromium tests passed. Live homework turn verified.
 - [ ] 6 Golden evals, measured precision/recall and regression suite.
 - [ ] 7 GitHub and Vercel preview and production verification.
 

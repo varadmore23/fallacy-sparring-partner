@@ -19,6 +19,7 @@ const mono = localFont({
   weight: "100 800",
 });
 export const metadata = {
+  metadataBase: new URL(process.env.ARENA_PUBLIC_ORIGIN || "http://localhost:3000"),
   title: "Fallacy Sparring Partner",
   description: "Sharpen your reasoning in a friendly debate with Nib.",
 };

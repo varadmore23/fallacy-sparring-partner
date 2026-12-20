@@ -25,7 +25,7 @@ const sample: Move = {
   at: 0,
   message: "Everyone wants a four-day week, so it must be the best schedule.",
   reply:
-    "A crowded cheering section tells us what people want. What makes four days better for the people doing the work?",
+    "Popularity tells us what people want, not which schedule works best. A five-day rota could keep a small team available to customers all week.",
   flags: [
     {
       id: "bandwagon",
@@ -121,9 +121,37 @@ export function Arena() {
   const input = useRef<HTMLTextAreaElement>(null),
     topic = useRef<HTMLInputElement>(null),
     reduced = useReducedMotion();
+  const [name, setName] = useState("");
+  const [welcome, setWelcome] = useState("");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("nib-welcome") || "null");
+        if (
+          !saved ||
+          typeof saved.name !== "string" ||
+          !tones.includes(saved.tone)
+        )
+          return;
+        setName(saved.name);
+        setSetup((prev) => ({ ...prev, tone: saved.tone }));
+        setWelcome(
+          new Date().getDay() % 2 ? "Welcome back" : "Ready for another round",
+        );
+      } catch {}
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   function start(e: FormEvent) {
     e.preventDefault();
     if (!setup.topic.trim()) return;
+    try {
+      localStorage.setItem(
+        "nib-welcome",
+        JSON.stringify({ name: name.trim(), tone: setup.tone }),
+      );
+    } catch {}
+    setWelcome("Ready for another round");
     session.current = crypto.randomUUID();
     setActive(true);
     setPractice(false);
@@ -180,12 +208,10 @@ export function Arena() {
         setMoves((old) => [...old, { message, ...result, at: Date.now() }]);
         setDraft("");
         requestAnimationFrame(() =>
-          document
-            .querySelector(".duel article:last-child")
-            ?.scrollIntoView({
-              block: "nearest",
-              behavior: reduced ? "instant" : "smooth",
-            }),
+          document.querySelector(".duel article:last-child")?.scrollIntoView({
+            block: "nearest",
+            behavior: reduced ? "instant" : "smooth",
+          }),
         );
         setMood(moves.length === 19 ? "celebrating" : result.mood);
       } else {
@@ -215,6 +241,9 @@ export function Arena() {
   const displayed = active || practice;
   return (
     <>
+      <a href="#debate" className="skip">
+        Skip to debate
+      </a>
       <Notebook
         disabled={busy}
         getDuel={() =>
@@ -223,7 +252,7 @@ export function Arena() {
             : null
         }
       />
-      <section className="hero">
+      <section className={displayed ? "hero compact" : "hero"}>
         <div>
           <p className="tag">
             <span className="dot" /> The debate arena
@@ -232,8 +261,9 @@ export function Arena() {
             Make your <em>case.</em>
           </h1>
           <p className="intro">
-            Pick a side. Nib takes the other. See exactly where your reasoning
-            holds up.
+            {displayed
+              ? "Your move. I’ll answer with one counterpoint."
+              : "Pick a side. I’ll take the other and mark any slips in your reasoning as we go."}
           </p>
         </div>
         <figure className="portrait">
@@ -270,13 +300,35 @@ export function Arena() {
       )}
       {!displayed ? (
         <div className="columns">
-          <form className="sheet setup" onSubmit={start}>
+          <form
+            id="debate"
+            tabIndex={-1}
+            className="sheet setup"
+            onSubmit={start}
+          >
             <p className="tag">Duel setup</p>
-            <h2>Pick your battleground.</h2>
+            <h2>
+              {welcome && name.trim()
+                ? welcome + ", " + name.trim() + "!"
+                : "Hi, I’m Nib."}
+            </h2>
+            <label htmlFor="nickname">What should I call you? (optional)</label>
+            <input
+              id="nickname"
+              value={name}
+              maxLength={32}
+              placeholder="Your nickname"
+              autoComplete="nickname"
+              onChange={(e) => setName(e.target.value)}
+            />
+            <p className="fine remember">
+              This browser remembers your nickname and tone when you start.
+            </p>
             <label htmlFor="topic">Debate topic</label>
             <input
               ref={topic}
               id="topic"
+              pattern=".*\S.*"
               maxLength={180}
               required
               placeholder="What’s worth debating?"
@@ -343,11 +395,17 @@ export function Arena() {
               best schedule.”
             </blockquote>
             <span className="stamp">Bandwagon</span>
-            <p>Peek at a marked-up exchange before your first duel.</p>
+            <p>
+              Try disputing this flag in a practice exchange. No Gemini
+              requests.
+            </p>
             <button
               onClick={() => {
                 setPractice(true);
                 setMoves([sample]);
+                requestAnimationFrame(() =>
+                  document.getElementById("debate")?.focus(),
+                );
                 setMood("smug");
               }}
             >
@@ -356,7 +414,7 @@ export function Arena() {
           </aside>
         </div>
       ) : (
-        <section className="duel">
+        <section id="debate" tabIndex={-1} className="duel">
           <div className="duelhead">
             <div>
               <p className="tag">
@@ -391,6 +449,7 @@ export function Arena() {
             <div className="slip">
               <p className="tag">Nib</p>
               <p>
+                {name.trim() && name.trim() + ", "}
                 {setup.tone === "Gentle Coach"
                   ? "Take your time. What’s your strongest reason?"
                   : setup.tone === "Ruthless Professor"
@@ -469,7 +528,11 @@ export function Arena() {
               {error}
             </p>
           )}
-          {busy && <p role="status">Nib is thinking…</p>}
+          {busy && (
+            <p role="status" className="thinking">
+              Nib is weighing your argument…
+            </p>
+          )}
           {practice ? (
             <button className="primary" onClick={reset}>
               Choose a live topic →
