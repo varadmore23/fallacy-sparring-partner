@@ -11,20 +11,7 @@ const delivery = {
     "Crisp, precise and witty. Dry good humour, never scornful.",
 };
 
-export function readWave(data?: string) {
-  if (!data) throw new Error("No audio");
-  const bytes = Buffer.from(data, "base64");
-  if (
-    bytes.length <= 44 ||
-    bytes.length > 3000000 ||
-    bytes.toString("ascii", 0, 4) !== "RIFF" ||
-    bytes.toString("ascii", 8, 12) !== "WAVE"
-  )
-    throw new Error("Invalid speech");
-  return new Uint8Array(bytes);
-}
-
-export async function speak(
+export async function* speak(
   reply: string,
   tone: Setup["tone"],
   reserve: () => void,
@@ -44,6 +31,7 @@ export async function speak(
     "Nib is a tiny, charming ink-blot debater. Bright, lilting, youthful, warm. " +
     delivery[tone] +
     " Brief thoughtful beat between sentences, then land the counterargument with crisp, confident emphasis.";
+  let size = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
     reserve();
     try {
@@ -51,6 +39,7 @@ export async function speak(
         {
           model: process.env.GEMINI_VOICE_MODEL || "gemini-3.8-flash-tts",
           store: false,
+          stream: true,
           input: [
             {
               type: "user_input",
@@ -68,11 +57,29 @@ export async function speak(
         },
         { maxRetries: 0, timeout: 22000 },
       );
-      if (process.env.NODE_ENV === "development")
-        console.info("Speech usage", audio.usage);
-      return readWave(audio.output_audio?.data);
+      for await (const event of audio) {
+        if (
+          event.event_type === "step.delta" &&
+          event.delta.type === "audio" &&
+          event.delta.data
+        ) {
+          const chunk = Buffer.from(event.delta.data, "base64");
+          size += chunk.length;
+          if (size > 3000000 || chunk.length % 2)
+            throw new Error("Invalid PCM");
+          if (chunk.length) yield chunk;
+        }
+        if (
+          event.event_type === "interaction.completed" &&
+          process.env.NODE_ENV === "development"
+        )
+          console.info("Speech usage", event.interaction.usage);
+        if (event.event_type === "error") throw new Error("Interrupted speech");
+      }
+      if (!size) throw new Error("Empty speech");
+      return;
     } catch (error) {
-      if ((error as { status?: number }).status !== 429)
+      if (size || (error as { status?: number }).status !== 429)
         throw new DuelError(503, unavailable);
       if (attempt) break;
       await new Promise((resolve) => setTimeout(resolve, 900));

@@ -1,4 +1,5 @@
 "use client";
+import { pcmFrames } from "../lib/pcm";
 import { useEffect, useRef, useState } from "react";
 
 export function useVoice() {
@@ -7,7 +8,7 @@ export function useVoice() {
   const [playing, setPlaying] = useState<number | null>(null);
   const [error, setError] = useState("");
   const context = useRef<AudioContext | null>(null);
-  const source = useRef<AudioBufferSourceNode | null>(null);
+  const sources = useRef(new Set<AudioBufferSourceNode>());
   const generation = useRef(0);
   const cache = useRef(new Map<number, ArrayBuffer>());
   const [ready, setReady] = useState<number[]>([]);
@@ -40,8 +41,8 @@ export function useVoice() {
   }
   function stop() {
     invalidate();
-    source.current?.stop();
-    source.current = null;
+    for (const node of sources.current) node.stop();
+    sources.current.clear();
     setPlaying(null);
     setError("");
   }
@@ -72,49 +73,72 @@ export function useVoice() {
     const recordings = cache.current;
     setLoading(index);
     try {
+      let nextTime = 0;
+      let finished = false;
+      function schedule(buffer: AudioBuffer) {
+        if (id !== generation.current || !ctx || ctx.state !== "running")
+          return;
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(ctx.destination);
+        sources.current.add(node);
+        node.onended = () => {
+          sources.current.delete(node);
+          if (finished && id === generation.current && !sources.current.size)
+            setPlaying(null);
+        };
+        const at = Math.max(nextTime, ctx.currentTime + (nextTime ? 0 : 0.06));
+        node.start(at);
+        nextTime = at + buffer.duration;
+        setPlaying(index);
+      }
+      function queuePCM(bytes: ArrayBuffer) {
+        if (!ctx || id !== generation.current) return;
+        const samples = new Int16Array(bytes);
+        const buffer = ctx.createBuffer(1, samples.length, 24000);
+        const channel = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++)
+          channel[i] = samples[i] / 32768;
+        schedule(buffer);
+      }
       let bytes = recordings.get(index);
-      if (!bytes) {
-        const res =
-          index === -1
-            ? await fetch("/nib-demo.mp3")
-            : await fetch("/api/turn", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ session, voiceTurn: index }),
-                signal: AbortSignal.timeout(52000),
-              });
-        if (!res.ok) {
+      if (index === -1) {
+        bytes ??= await (await fetch("/nib-demo.mp3")).arrayBuffer();
+        schedule(await ctx.decodeAudioData(bytes.slice(0)));
+      } else if (bytes) queuePCM(bytes);
+      else {
+        const res = await fetch("/api/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session, voiceTurn: index }),
+          signal: AbortSignal.timeout(52000),
+        });
+        if (!res.ok || !res.body) {
           const result = await res.json();
           if (id === generation.current)
             setError(result.error || "My voice is resting.");
           return;
         }
-        bytes = await res.arrayBuffer();
-        recordings.set(index, bytes);
-        if (recordings === cache.current) setReady([...recordings.keys()]);
-      }
-      if (id !== generation.current) return;
-      const buffer = await ctx.decodeAudioData(bytes.slice(0));
-      if (id !== generation.current) return;
-      if (ctx.state !== "running") {
-        setError("Tap Listen to start audio.");
-        return;
-      }
-      const node = ctx.createBufferSource();
-      node.buffer = buffer;
-      node.connect(ctx.destination);
-      node.onended = () => {
-        if (source.current === node) {
-          source.current = null;
-          setPlaying(null);
+        const frames: Uint8Array<ArrayBuffer>[] = [];
+        for await (const frame of pcmFrames(res.body)) {
+          frames.push(frame);
+          queuePCM(frame.buffer);
         }
-      };
-      source.current = node;
-      node.start();
-      setPlaying(index);
+        if (!frames.length) throw Error("No speech");
+        bytes = await new Blob(frames).arrayBuffer();
+      }
+      finished = true;
+      recordings.set(index, bytes);
+      if (recordings === cache.current) setReady([...recordings.keys()]);
+      if (id === generation.current) {
+        if (!sources.current.size) setPlaying(null);
+        if (!nextTime) setError("Tap Replay to start audio.");
+      }
     } catch {
-      if (id === generation.current)
+      if (id === generation.current) {
+        stop();
         setError("Audio interrupted. Your text reply is still here.");
+      }
     } finally {
       if (recordings === cache.current) setLoading(null);
     }
@@ -134,7 +158,7 @@ export function useVoice() {
       <button
         type="button"
         className="voicePlay"
-        disabled={busy || loading !== null}
+        disabled={busy || (!active && loading !== null)}
         onClick={() => (active ? stop() : void play(index, session))}
       >
         <span className={active ? "bars live" : "bars"} aria-hidden="true">

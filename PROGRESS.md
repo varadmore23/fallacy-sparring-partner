@@ -11,3 +11,5 @@
 
 Preview fix: reproduced origin mismatch, configured exact ARENA_PUBLIC_ORIGIN, and verified homework submission with the preview Origin header in Chromium (live Gemini HTTP 200, 1/20). Typecheck, lint, nine unit tests, production build and arena browser regression passed.
 - [x] Nib voice: Gemini 3.8 Flash TTS, Leda. Live Chromium turn returned audio/wav, started playback, replayed without additional requests, and muted. Typecheck, lint, build, 16 unit tests and 4 Chromium tests passed.
+- [x] Streamed voice. Chromium measured 5.08 s before and 1.04 s after from turn response to playback state in one live pair. Replay and mute passed. Typecheck, lint, 16 unit tests, 4 browser tests and production build passed.
+- [ ] Phase 7 blocked at private repository creation. GitHub returned Resource not accessible by integration (createRepository). Vercel team accessible. Await an empty varadmore23/fallacy-sparring-partner repo with write access.

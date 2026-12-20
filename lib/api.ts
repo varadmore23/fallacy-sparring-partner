@@ -112,22 +112,45 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
       ? (req.headers.get("x-vercel-forwarded-for")?.split(",")[0] ?? "unknown")
       : "local";
     const budget = () => reserve(ip);
+    let streaming = false;
     try {
       if ("voiceTurn" in input) {
         const entry = session.entries[input.voiceTurn];
         if (!entry) throw new DuelError(404, "There’s no reply to read yet.");
-        const bytes = (entry.audio ??= await speak(
-          entry.result.reply,
-          session.setup.tone,
-          budget,
-        ));
-
-        return new Response(bytes, {
-          headers: {
-            "Content-Type": "audio/wav",
-            "Cache-Control": "private, no-store",
+        const headers = {
+          "Content-Type": "application/octet-stream",
+          "Cache-Control": "private, no-store, no-transform",
+          "X-Accel-Buffering": "no",
+        };
+        if (entry.audio) return new Response(entry.audio, { headers });
+        const chunks = speak(entry.result.reply, session.setup.tone, budget);
+        // Get the first packet before committing headers so quota failures remain JSON.
+        const first = await chunks.next();
+        if (first.done) throw new DuelError(503, "No audio received.");
+        const current = session;
+        const stream = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            const packets = [first.value];
+            try {
+              controller.enqueue(first.value);
+              for await (const packet of chunks) {
+                packets.push(packet);
+                controller.enqueue(packet);
+              }
+              entry.audio = new Uint8Array(Buffer.concat(packets));
+              controller.close();
+            } catch (error) {
+              controller.error(error);
+            } finally {
+              current.busy = false;
+            }
+          },
+          async cancel() {
+            await chunks.return(undefined);
           },
         });
+        streaming = true;
+        return new Response(stream, { headers });
       }
       let value: unknown;
       if ("message" in input) {
@@ -187,7 +210,7 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
       session.last = { key, value };
       return send(value);
     } finally {
-      session.busy = false;
+      if (!streaming) session.busy = false;
       if (!session.entries.length) sessions.delete(input.session);
     }
   } catch (err) {
