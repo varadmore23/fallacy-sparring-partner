@@ -74,3 +74,28 @@ test("keyboard onboarding remembers a local nickname and tone", async ({
   await expect(page.locator("#nickname")).toHaveValue("Rae");
   await expect(page.getByLabel("Nib’s tone")).toHaveValue("Gentle Coach");
 });
+test("header sign-in, Google option and local profile round trip", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3000/");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.locator("header").getByRole("button", { name: "Sign in" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Create local profile" }).click();
+  const submit = async (name: string) => {
+    await dialog.getByLabel("Profile name").fill("River");
+    await dialog.locator("input[type=password]").fill("sample passphrase");
+    await dialog.getByRole("button", { name, exact: true }).click();
+    await expect(
+      dialog.getByRole("heading", { name: "Reasoning profile" }),
+    ).toBeVisible();
+  };
+  await submit("Create profile");
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await submit("Sign in");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("header")).toContainText("River");
+});

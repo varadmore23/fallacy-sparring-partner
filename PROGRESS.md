@@ -5,7 +5,8 @@
 - [x] 3 Guest duel arena. Install, typecheck, lint, 6 unit tests, production build and Chromium smoke test passed. Controlled replies only. Progressive reveal after validation.
 - [x] 4 Local encrypted sign-in, explicit save, charts, history, demo, JSON backups. Live Gemini flag, redirect, login and backup restore verified in Chromium. Install, typecheck, lint, 8 tests and build passed. Cross-device transfer via export and import.
 - [x] 5 Concise opposing points, onboarding, landing and notebook polish, OG image, keyboard and reduced-motion checks. Install, typecheck, lint, production build, 11 unit tests and 2 Chromium tests passed. Live homework turn verified.
-- [ ] 6 Golden evals, measured precision/recall and regression suite.
+- [x] 6 Detection evaluation 60 of 60. Precision 97.30%, recall 100%. Install, typecheck, lint, build, 14 unit tests and 3 browser tests passed.
+- [ ] Firebase integration implemented. Live Google popup requires Firebase web configuration, enabled provider and authorized preview domain. Server exchange tested with mocked verification.
 - [ ] 7 GitHub and Vercel preview and production verification.
 
 Preview fix: reproduced origin mismatch, configured exact ARENA_PUBLIC_ORIGIN, and verified homework submission with the preview Origin header in Chromium (live Gemini HTTP 200, 1/20). Typecheck, lint, nine unit tests, production build and arena browser regression passed.

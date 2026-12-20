@@ -252,329 +252,340 @@ export function Arena() {
             : null
         }
       />
-      <section className={displayed ? "hero compact" : "hero"}>
-        <div>
-          <p className="tag">
-            <span className="dot" /> The debate arena
-          </p>
-          <h1>
-            Make your <em>case.</em>
-          </h1>
-          <p className="intro">
-            {displayed
-              ? "Your move. I’ll answer with one counterpoint."
-              : "Pick a side. I’ll take the other and mark any slips in your reasoning as we go."}
-          </p>
-        </div>
-        <figure className="portrait">
-          <div className="halo" />
-          <span aria-hidden="true" className="spark">
-            ✦
-          </span>
-          <span aria-hidden="true" className="spark second">
-            ✧
-          </span>
-          <Nib mood={mood} />
-          <button
-            className="signature"
-            onClick={() => setEgg(!egg)}
-            aria-label="Ask Nib about the monocle"
-          >
-            {egg ? "For fine print, naturally." : "Nib, in the margins"} ↗
-          </button>
-        </figure>
-      </section>
-      {!displayed && (
-        <details className="field">
-          <summary>Inside Nib’s field guide · 18 fallacies</summary>
-          <div className="guide">
-            {taxonomy.map(([id, meaning, exception]) => (
-              <div key={id}>
-                <b>{id.replaceAll("-", " ")}</b>
-                <p>{meaning}</p>
-                <small>Exception · {exception}</small>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
-      {!displayed ? (
-        <div className="columns">
-          <form
-            id="debate"
-            tabIndex={-1}
-            className="sheet setup"
-            onSubmit={start}
-          >
-            <p className="tag">Duel setup</p>
-            <h2>
-              {welcome && name.trim()
-                ? welcome + ", " + name.trim() + "!"
-                : "Hi, I’m Nib."}
-            </h2>
-            <label htmlFor="nickname">What should I call you? (optional)</label>
-            <input
-              id="nickname"
-              value={name}
-              maxLength={32}
-              placeholder="Your nickname"
-              autoComplete="nickname"
-              onChange={(e) => setName(e.target.value)}
-            />
-            <p className="fine remember">
-              This browser remembers your nickname and tone when you start.
+      <main>
+        <section className={displayed ? "hero compact" : "hero"}>
+          <div>
+            <p className="tag">
+              <span className="dot" /> The debate arena
             </p>
-            <label htmlFor="topic">Debate topic</label>
-            <input
-              ref={topic}
-              id="topic"
-              pattern=".*\S.*"
-              maxLength={180}
-              required
-              placeholder="What’s worth debating?"
-              value={setup.topic}
-              onChange={(e) => setSetup({ ...setup, topic: e.target.value })}
-            />
-            <div className="chips">
-              {topics.map((t) => (
-                <button
-                  type="button"
-                  key={t}
-                  onClick={() => setSetup({ ...setup, topic: t })}
-                >
-                  {t}
-                </button>
+            <h1>
+              Make your <em>case.</em>
+            </h1>
+            <p className="intro">
+              {displayed
+                ? "Your move. I’ll answer with one counterpoint."
+                : "Pick a side. I’ll take the other and mark any slips in your reasoning as we go."}
+            </p>
+          </div>
+          <figure className="portrait">
+            <div className="halo" />
+            <span aria-hidden="true" className="spark">
+              ✦
+            </span>
+            <span aria-hidden="true" className="spark second">
+              ✧
+            </span>
+            <Nib mood={mood} />
+            <button
+              className="signature"
+              onClick={() => setEgg(!egg)}
+              aria-label="Ask Nib about the monocle"
+            >
+              {egg ? "For fine print, naturally." : "Nib, in the margins"}{" "}
+              <span className="penArrow" aria-hidden="true" />
+            </button>
+          </figure>
+        </section>
+        {!displayed && (
+          <details className="field">
+            <summary>Inside Nib’s field guide · 18 fallacies</summary>
+            <div className="guide">
+              {taxonomy.map(([id, meaning, exception]) => (
+                <div key={id}>
+                  <b>{id.replaceAll("-", " ")}</b>
+                  <p>{meaning}</p>
+                  <small>Exception · {exception}</small>
+                </div>
               ))}
             </div>
-            <div className="pair">
-              <label>
-                Your stance
-                <select
-                  value={setup.stance}
-                  onChange={(e) =>
-                    setSetup({
-                      ...setup,
-                      stance: e.target.value as Setup["stance"],
-                    })
-                  }
-                >
-                  <option value="for">Argue for</option>
-                  <option value="against">Argue against</option>
-                </select>
-              </label>
-              <label>
-                Nib’s tone
-                <select
-                  value={setup.tone}
-                  onChange={(e) =>
-                    setSetup({
-                      ...setup,
-                      tone: e.target.value as Setup["tone"],
-                    })
-                  }
-                >
-                  {tones.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <button className="primary">
-              Enter the arena <span>→</span>
-            </button>
-            <p className="fine">
-              Your debates are sent to Gemini. Don&apos;t share anything
-              sensitive.
-            </p>
-          </form>
-          <aside className="sample">
-            <p className="tag">Scripted practice</p>
-            <h2>Meet the red pen.</h2>
-            <blockquote>
-              “<mark>Everyone wants a four-day week</mark>, so it must be the
-              best schedule.”
-            </blockquote>
-            <span className="stamp">Bandwagon</span>
-            <p>
-              Try disputing this flag in a practice exchange. No Gemini
-              requests.
-            </p>
-            <button
-              onClick={() => {
-                setPractice(true);
-                setMoves([sample]);
-                requestAnimationFrame(() =>
-                  document.getElementById("debate")?.focus(),
-                );
-                setMood("smug");
-              }}
-            >
-              Try the sample ↗
-            </button>
-          </aside>
-        </div>
-      ) : (
-        <section id="debate" tabIndex={-1} className="duel">
-          <div className="duelhead">
-            <div>
-              <p className="tag">
-                {practice
-                  ? "Scripted practice · no API usage"
-                  : "Guest duel · " + moves.length + " / 20 turns"}
-              </p>
-              <h2>{practice ? topics[0] : setup.topic}</h2>
-              <p>
-                {practice
-                  ? "Your stance: for"
-                  : "You argue " + setup.stance + " · " + setup.tone}
-              </p>
-            </div>
-            <button
-              disabled={busy}
-              onClick={() =>
-                moves.length && !practice ? setConfirm(true) : reset()
-              }
-            >
-              Leave duel
-            </button>
-          </div>
-          {confirm && (
-            <div className="notice">
-              <p>Leave this guest duel? Its turns will be cleared.</p>
-              <button onClick={reset}>Leave and clear</button>{" "}
-              <button onClick={() => setConfirm(false)}>Keep debating</button>
-            </div>
-          )}
-          {!moves.length && (
-            <div className="slip">
-              <p className="tag">Nib</p>
-              <p>
-                {name.trim() && name.trim() + ", "}
-                {setup.tone === "Gentle Coach"
-                  ? "Take your time. What’s your strongest reason?"
-                  : setup.tone === "Ruthless Professor"
-                    ? "State your thesis and defend your first premise."
-                    : "My pen is ready. Give me your best reason."}
-              </p>
-            </div>
-          )}
-          <div
-            role="log"
-            aria-label="Debate transcript"
-            aria-live="polite"
-            aria-relevant="additions"
-          >
-            {moves.map((m, i) => (
-              <article key={i}>
-                <div className="slip user">
-                  <p className="tag">Your move · {i + 1}</p>
-                  <Annotated move={m} />
-                  {m.flags.length === 0 && <small>No fallacy found.</small>}
-                  {m.flags.map((f, j) => (
-                    <div className="margin" key={j}>
-                      <motion.span
-                        className="stamp"
-                        initial={reduced ? false : { scale: 1.18, rotate: -7 }}
-                        animate={{ scale: 1, rotate: -2 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 15,
-                        }}
-                      >
-                        {f.id.replaceAll("-", " ")}
-                      </motion.span>
-                      <p>{f.explanation}</p>
-                      {f.review && (
-                        <p>
-                          <b>Nib reconsidered.</b> {f.review.reason}
-                        </p>
-                      )}
-                      {f.excluded ? (
-                        <small>Marked wrong · excluded</small>
-                      ) : (
-                        <div className="actions">
-                          {!f.review && (
-                            <button
-                              disabled={busy}
-                              onClick={() => action("dispute", i, j)}
-                            >
-                              Dispute this flag
-                            </button>
-                          )}
-                          <button
-                            disabled={busy}
-                            onClick={() => {
-                              patch(i, j, { excluded: true });
-                              setMood("oops");
-                            }}
-                          >
-                            Mark wrong
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="slip">
-                  <p className="tag">Nib’s counterargument</p>
-                  <Reply text={m.reply} animate={!practice} />
-                </div>
-              </article>
-            ))}
-          </div>
-          {error && (
-            <p role="alert" className="notice">
-              {error}
-            </p>
-          )}
-          {busy && (
-            <p role="status" className="thinking">
-              Nib is weighing your argument…
-            </p>
-          )}
-          {practice ? (
-            <button className="primary" onClick={reset}>
-              Choose a live topic →
-            </button>
-          ) : moves.length === 20 ? (
-            <p className="notice">
-              Pens down! Twenty moves in the books. Start another duel when
-              you’re ready.
-            </p>
-          ) : (
+          </details>
+        )}
+        {!displayed ? (
+          <div className="columns">
             <form
-              className="composer sheet"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void action("turn");
-              }}
+              id="debate"
+              tabIndex={-1}
+              className="sheet setup"
+              onSubmit={start}
             >
-              <label htmlFor="move">Your argument</label>
-              <textarea
-                ref={input}
-                id="move"
-                maxLength={1200}
-                rows={3}
-                value={draft}
-                disabled={busy}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="I’d argue that…"
+              <p className="tag">Duel setup</p>
+              <h2>
+                {welcome && name.trim()
+                  ? welcome + ", " + name.trim() + "!"
+                  : "Hi, I’m Nib."}
+              </h2>
+              <label htmlFor="nickname">
+                What should I call you? (optional)
+              </label>
+              <input
+                id="nickname"
+                value={name}
+                maxLength={32}
+                placeholder="Your nickname"
+                autoComplete="nickname"
+                onChange={(e) => setName(e.target.value)}
               />
-              <div className="duelhead">
-                <small>{draft.length} / 1,200</small>
-                <button className="primary" disabled={busy || !draft.trim()}>
-                  Send move →
-                </button>
+              <p className="fine remember">
+                This browser remembers your nickname and tone when you start.
+              </p>
+              <label htmlFor="topic">Debate topic</label>
+              <input
+                ref={topic}
+                id="topic"
+                pattern=".*\S.*"
+                maxLength={180}
+                required
+                placeholder="What’s worth debating?"
+                value={setup.topic}
+                onChange={(e) => setSetup({ ...setup, topic: e.target.value })}
+              />
+              <div className="chips">
+                {topics.map((t) => (
+                  <button
+                    type="button"
+                    key={t}
+                    aria-pressed={setup.topic === t}
+                    onClick={() => setSetup({ ...setup, topic: t })}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
+              <div className="pair">
+                <label>
+                  Your stance
+                  <select
+                    value={setup.stance}
+                    onChange={(e) =>
+                      setSetup({
+                        ...setup,
+                        stance: e.target.value as Setup["stance"],
+                      })
+                    }
+                  >
+                    <option value="for">Argue for</option>
+                    <option value="against">Argue against</option>
+                  </select>
+                </label>
+                <label>
+                  Nib’s tone
+                  <select
+                    value={setup.tone}
+                    onChange={(e) =>
+                      setSetup({
+                        ...setup,
+                        tone: e.target.value as Setup["tone"],
+                      })
+                    }
+                  >
+                    {tones.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button className="primary">
+                Enter the arena{" "}
+                <span className="penArrow forward" aria-hidden="true" />
+              </button>
               <p className="fine">
                 Your debates are sent to Gemini. Don&apos;t share anything
                 sensitive.
               </p>
             </form>
-          )}
-        </section>
-      )}
+            <aside className="sample">
+              <p className="tag">Scripted practice</p>
+              <h2>Meet the red pen.</h2>
+              <blockquote>
+                “<mark>Everyone wants a four-day week</mark>, so it must be the
+                best schedule.”
+              </blockquote>
+              <span className="stamp">Bandwagon</span>
+              <p>
+                Try disputing this flag in a practice exchange. No Gemini
+                requests.
+              </p>
+              <button
+                onClick={() => {
+                  setPractice(true);
+                  setMoves([sample]);
+                  requestAnimationFrame(() =>
+                    document.getElementById("debate")?.focus(),
+                  );
+                  setMood("smug");
+                }}
+              >
+                Try the sample <span className="penArrow" aria-hidden="true" />
+              </button>
+            </aside>
+          </div>
+        ) : (
+          <section id="debate" tabIndex={-1} className="duel">
+            <div className="duelhead">
+              <div>
+                <p className="tag">
+                  {practice
+                    ? "Scripted practice · no API usage"
+                    : "Guest duel · " + moves.length + " / 20 turns"}
+                </p>
+                <h2>{practice ? topics[0] : setup.topic}</h2>
+                <p>
+                  {practice
+                    ? "Your stance: for"
+                    : "You argue " + setup.stance + " · " + setup.tone}
+                </p>
+              </div>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  moves.length && !practice ? setConfirm(true) : reset()
+                }
+              >
+                Leave duel
+              </button>
+            </div>
+            {confirm && (
+              <div className="notice">
+                <p>Leave this guest duel? Its turns will be cleared.</p>
+                <button onClick={reset}>Leave and clear</button>{" "}
+                <button onClick={() => setConfirm(false)}>Keep debating</button>
+              </div>
+            )}
+            {!moves.length && (
+              <div className="slip">
+                <p className="tag">Nib</p>
+                <p>
+                  {name.trim() && name.trim() + ", "}
+                  {setup.tone === "Gentle Coach"
+                    ? "Take your time. What’s your strongest reason?"
+                    : setup.tone === "Ruthless Professor"
+                      ? "State your thesis and defend your first premise."
+                      : "My pen is ready. Give me your best reason."}
+                </p>
+              </div>
+            )}
+            <div
+              role="log"
+              aria-label="Debate transcript"
+              aria-live="polite"
+              aria-relevant="additions"
+            >
+              {moves.map((m, i) => (
+                <article key={i}>
+                  <div className="slip user">
+                    <p className="tag">Your move · {i + 1}</p>
+                    <Annotated move={m} />
+                    {m.flags.length === 0 && <small>No fallacy found.</small>}
+                    {m.flags.map((f, j) => (
+                      <div className="margin" key={j}>
+                        <motion.span
+                          className="stamp"
+                          initial={
+                            reduced ? false : { scale: 1.18, rotate: -7 }
+                          }
+                          animate={{ scale: 1, rotate: -2 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 400,
+                            damping: 15,
+                          }}
+                        >
+                          {f.id.replaceAll("-", " ")}
+                        </motion.span>
+                        <p>{f.explanation}</p>
+                        {f.review && (
+                          <p>
+                            <b>Nib reconsidered.</b> {f.review.reason}
+                          </p>
+                        )}
+                        {f.excluded ? (
+                          <small>Marked wrong · excluded</small>
+                        ) : (
+                          <div className="actions">
+                            {!f.review && (
+                              <button
+                                disabled={busy}
+                                onClick={() => action("dispute", i, j)}
+                              >
+                                Dispute this flag
+                              </button>
+                            )}
+                            <button
+                              disabled={busy}
+                              onClick={() => {
+                                patch(i, j, { excluded: true });
+                                setMood("oops");
+                              }}
+                            >
+                              Mark wrong
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="slip">
+                    <p className="tag">Nib’s counterargument</p>
+                    <Reply text={m.reply} animate={!practice} />
+                  </div>
+                </article>
+              ))}
+            </div>
+            {error && (
+              <p role="alert" className="notice">
+                {error}
+              </p>
+            )}
+            {busy && (
+              <p role="status" className="thinking">
+                Nib is weighing your argument…
+              </p>
+            )}
+            {practice ? (
+              <button className="primary" onClick={reset}>
+                Choose a live topic{" "}
+                <span className="penArrow forward" aria-hidden="true" />
+              </button>
+            ) : moves.length === 20 ? (
+              <p className="notice">
+                Pens down! Twenty moves in the books. Start another duel when
+                you’re ready.
+              </p>
+            ) : (
+              <form
+                className="composer sheet"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void action("turn");
+                }}
+              >
+                <label htmlFor="move">Your argument</label>
+                <textarea
+                  ref={input}
+                  id="move"
+                  maxLength={1200}
+                  rows={3}
+                  value={draft}
+                  disabled={busy}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="I’d argue that…"
+                />
+                <div className="duelhead">
+                  <small>{draft.length} / 1,200</small>
+                  <button className="primary" disabled={busy || !draft.trim()}>
+                    Send move{" "}
+                    <span className="penArrow forward" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="fine">
+                  Your debates are sent to Gemini. Don&apos;t share anything
+                  sensitive.
+                </p>
+              </form>
+            )}
+          </section>
+        )}
+      </main>
     </>
   );
 }

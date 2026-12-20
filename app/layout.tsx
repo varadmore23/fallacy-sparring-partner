@@ -1,7 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
-import { Theme } from "../components/theme";
+
 import "./globals.css";
 const display = localFont({
   src: "../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2",
@@ -19,7 +18,9 @@ const mono = localFont({
   weight: "100 800",
 });
 export const metadata = {
-  metadataBase: new URL(process.env.ARENA_PUBLIC_ORIGIN || "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.ARENA_PUBLIC_ORIGIN || "http://localhost:3000",
+  ),
   title: "Fallacy Sparring Partner",
   description: "Sharpen your reasoning in a friendly debate with Nib.",
 };
@@ -39,11 +40,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <header>
-          <Link href="/">✒ Fallacy Sparring Partner</Link>
-          <Theme />
-        </header>
-        <main>{children}</main>
+        {children}
         <footer>
           Fallacy Sparring Partner <span>Nib’s notebook</span>
         </footer>

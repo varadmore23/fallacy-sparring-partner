@@ -1,4 +1,11 @@
 "use client";
+import Link from "next/link";
+import { Theme } from "./theme";
+import dynamic from "next/dynamic";
+const GoogleButton = dynamic(
+  () => import("./google").then((m) => m.GoogleButton),
+  { ssr: false, loading: () => <p>Loading sign-in options…</p> },
+);
 import { Nib } from "./nib";
 import { useRef, useState } from "react";
 import {
@@ -176,6 +183,7 @@ export function Notebook({
   getDuel: () => Duel | null;
   disabled: boolean;
 }) {
+  const [opened, setOpened] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [account, setAccount] = useState<Account | null>(null),
     [demo, setDemo] = useState(false),
@@ -209,26 +217,49 @@ export function Notebook({
     setMessage("");
     setDemo(false);
     setSaving(saveNow);
+    setOpened(true);
     dialog.current?.showModal();
     if (saveNow && account) void run(() => save(account));
   }
   return (
     <>
-      <nav className="booknav">
-        <button disabled={disabled || busy} onClick={() => open(false)}>
-          ▤ Reasoning profile
-        </button>
-        {getDuel() && (
+      <header>
+        <Link href="/">✒ Fallacy Sparring Partner</Link>
+        <nav className="booknav" aria-label="Notebook and appearance">
+          <Theme />
+
+          <button disabled={disabled || busy} onClick={() => open(false)}>
+            ▤ Profile
+          </button>
+          {getDuel() && (
+            <button
+              disabled={disabled || busy}
+              className="primary"
+              onClick={() => open(true)}
+            >
+              Save progress
+            </button>
+          )}
           <button
             disabled={disabled || busy}
-            className="primary"
-            onClick={() => open(true)}
+            className="accountLink"
+            onClick={() => {
+              setCreate(false);
+              open(false);
+            }}
           >
-            Save progress
+            {account ? (account.displayName ?? account.name) : "Sign in"}{" "}
+            <span className="penArrow" aria-hidden="true" />
           </button>
-        )}
-      </nav>
+        </nav>
+      </header>
       <dialog
+        onClose={(e) => {
+          e.currentTarget.querySelector("form")?.reset();
+          setOpened(false);
+        }}
+        aria-label="Reasoning notebook"
+        data-login={!account && !demo}
         ref={dialog}
         className="sheet notebook"
         onCancel={(e) => {
@@ -279,10 +310,22 @@ export function Notebook({
                   : "Sign in to your notebook"}
             </h2>
             <p>
-              Encrypted on this browser. Keep your password safe. Clearing site
-              data removes local profiles. Export a backup before switching
-              devices.
+              Your notebook is encrypted on this browser. Export a backup before
+              switching devices.
             </p>
+            {opened && (
+              <GoogleButton
+                disabled={busy}
+                connect={(login) =>
+                  void run(async () => {
+                    const a = await login();
+                    setAccount(a);
+                    if (saving) await save(a);
+                  })
+                }
+              />
+            )}
+            <p className="divider">Local profile</p>
             <label>
               Profile name
               <input
@@ -320,7 +363,7 @@ export function Notebook({
         ) : (
           <>
             <div className="duelhead">
-              <b>{account.name}</b>
+              <b>{account.displayName ?? account.name}</b>
               <button
                 disabled={busy}
                 onClick={() => {
