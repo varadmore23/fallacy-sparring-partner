@@ -50,7 +50,7 @@ export const verdict = z.object({
 export type Verdict = z.infer<typeof verdict>;
 export function validateTurn(raw: unknown, message: string) {
   const result = response.parse(raw);
-  if (result.reply.split(/\s+/).length > 180) throw new Error("reply length");
+  if (result.reply.split(/\s+/).length > 60) throw new Error("reply length");
   if (
     [result.reply, ...result.flags.map((f) => f.explanation)].some((text) =>
       /https?:\/\/|\d+(?:[.,]\d+)?\s*%|\b(?:research|studies) (?:shows?|proves?|found)\b/i.test(

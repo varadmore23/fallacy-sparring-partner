@@ -87,3 +87,24 @@ test("turn 21 and messages over 1200 characters are rejected", () => {
     !turnInput.safeParse({ ...valid, message: "a".repeat(1201) }).success,
   );
 });
+test("combined response and counterpoint fit the sixty word ceiling", () => {
+  const reply = "reason ".repeat(60).trim();
+  assert.equal(validateTurn({ ...turn, reply }, "test").reply, reply);
+  assert.throws(
+    () => validateTurn({ ...turn, reply: reply + " more" }, "test"),
+    /reply length/,
+  );
+});
+import { combinePoints } from "../lib/llm";
+test("keep one direct answer and a distinct affirmative counterpoint", () => {
+  assert.equal(
+    combinePoints(
+      "Practice can help. A tangent.",
+      "Class discussion gives immediate feedback. More.",
+    ),
+    "Practice can help. Class discussion gives immediate feedback.",
+  );
+  assert.throws(() =>
+    combinePoints("Practice can help.", "What do you think?"),
+  );
+});
