@@ -27,6 +27,9 @@ export const turnInput = base.extend({
   message: short.max(1200),
   index: z.number().int().min(0).max(19),
 });
+export const voiceInput = z
+  .object({ session: z.uuid(), voiceTurn: z.int().min(0).max(19) })
+  .strict();
 export const disputeInput = base.extend({
   turn: z.number().int().min(0).max(19),
   flag: z.number().int().min(0).max(1),

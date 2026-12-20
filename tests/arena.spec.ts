@@ -88,7 +88,9 @@ test("header sign-in, Google option and local profile round trip", async ({
   await dialog.getByRole("button", { name: "Create local profile" }).click();
   const submit = async (name: string) => {
     await dialog.getByLabel("Profile name").fill("River");
-    await dialog.locator(".localLogin input[type=password]").fill("sample passphrase");
+    await dialog
+      .locator(".localLogin input[type=password]")
+      .fill("sample passphrase");
     await dialog.getByRole("button", { name, exact: true }).click();
     await expect(
       dialog.getByRole("heading", { name: "Reasoning profile" }),
@@ -100,4 +102,24 @@ test("header sign-in, Google option and local profile round trip", async ({
   await submit("Sign in");
   await page.keyboard.press("Escape");
   await expect(page.locator("header")).toContainText("River");
+});
+test("Nib's sample plays, stops and replays without debate requests", async ({
+  page,
+}) => {
+  let calls = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/")) calls++;
+  });
+  await page.goto("http://localhost:3000/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Hear Nib" }).click();
+  await expect(page.locator(".speaking")).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await page.getByRole("button", { name: "Hear Nib" }).click();
+  await expect(page.locator(".speaking")).toBeVisible();
+  await page.getByRole("button", { name: "Voice replies" }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Voice replies" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(calls).toBe(0);
 });

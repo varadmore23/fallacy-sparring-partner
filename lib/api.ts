@@ -1,4 +1,6 @@
+import { speak } from "./speech";
 import {
+  voiceInput,
   turnInput,
   disputeInput,
   type Setup,
@@ -11,6 +13,7 @@ type Entry = {
   message: string;
   result: TurnResult;
   reviews: Map<number, Verdict>;
+  audio?: Uint8Array<ArrayBuffer>;
 };
 type Session = {
   setup: Setup;
@@ -72,7 +75,9 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
     } catch {
       return send({ error: "Unreadable move." }, 400);
     }
-    const parsed = (mode === "turn" ? turnInput : disputeInput).safeParse(raw);
+    const parsed = (
+      mode === "turn" ? voiceInput.or(turnInput) : disputeInput
+    ).safeParse(raw);
     if (!parsed.success)
       return send(
         { error: "Check the topic, move length and turn number." },
@@ -97,7 +102,8 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
       sessions.set(input.session, session);
     }
     const key = JSON.stringify(input);
-    if (session.last?.key === key) return send(session.last.value);
+    if (!("voiceTurn" in input) && session.last?.key === key)
+      return send(session.last.value);
     if (session.busy)
       throw new DuelError(409, "One move at a time, sparring partner.");
     session.busy = true;
@@ -107,6 +113,22 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
       : "local";
     const budget = () => reserve(ip);
     try {
+      if ("voiceTurn" in input) {
+        const entry = session.entries[input.voiceTurn];
+        if (!entry) throw new DuelError(404, "There’s no reply to read yet.");
+        const bytes = (entry.audio ??= await speak(
+          entry.result.reply,
+          session.setup.tone,
+          budget,
+        ));
+
+        return new Response(bytes, {
+          headers: {
+            "Content-Type": "audio/wav",
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }
       let value: unknown;
       if ("message" in input) {
         if (

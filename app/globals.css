@@ -985,3 +985,81 @@ summary:focus-visible {
 .notebook[data-login="true"] .firebase input {
   padding: 9px;
 }
+.voiceTools,
+.voiceRow,
+.voicePlay,
+.voiceSwitch,
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voiceTools {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.voiceTools:empty {
+  display: none;
+}
+.voiceRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.voicePlay,
+.voiceSwitch {
+  padding: 7px 12px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--sheet);
+  color: var(--teal);
+  white-space: nowrap;
+}
+.voiceSwitch b {
+  font: 500 11px var(--mono);
+  text-transform: uppercase;
+}
+.voiceSwitch[aria-pressed="true"] {
+  background: var(--teal);
+  color: var(--sheet);
+}
+.bars {
+  height: 18px;
+  gap: 2px;
+}
+.bars i {
+  height: 6px;
+  width: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.bars i:nth-child(even) {
+  height: 13px;
+  animation-delay: -0.22s;
+}
+.bars i:nth-child(3) {
+  height: 17px;
+  animation-delay: -0.4s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live i {
+    animation: talk 0.42s infinite alternate ease-in-out;
+  }
+  .speaking .nib {
+    animation-duration: 1.2s;
+  }
+  @keyframes talk {
+    to {
+      transform: scaleY(0.34);
+    }
+  }
+}
+@media (max-width: 540px) {
+  .voiceTools {
+    gap: 6px;
+  }
+  .voiceTools button {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+}

@@ -100,7 +100,9 @@ async function post<T>(path: string, data: unknown): Promise<T> {
   if (!res.ok) throw new Error(json.error || "I smudged that move. Try again.");
   return json;
 }
+import { useVoice } from "./voice";
 export function Arena() {
+  const voice = useVoice();
   const [setup, setSetup] = useState<Setup>({
     topic: "",
     stance: "for",
@@ -115,7 +117,7 @@ export function Arena() {
     [mood, setMood] = useState<Mood>("idle");
   const [confirm, setConfirm] = useState(false),
     [egg, setEgg] = useState(false);
-  const session = useRef(""),
+  const [session, setSession] = useState(""),
     lock = useRef(false),
     lastRequest = useRef({ signature: "", id: "" });
   const input = useRef<HTMLTextAreaElement>(null),
@@ -152,13 +154,15 @@ export function Arena() {
       );
     } catch {}
     setWelcome("Ready for another round");
-    session.current = crypto.randomUUID();
+    voice.clear();
+    setSession(crypto.randomUUID());
     setActive(true);
     setPractice(false);
     setMood("idle");
     requestAnimationFrame(() => input.current?.focus());
   }
   function reset() {
+    voice.clear();
     setActive(false);
     setPractice(false);
     setMoves([]);
@@ -183,9 +187,11 @@ export function Arena() {
     );
   }
   async function action(kind: "turn" | "dispute", turn = 0, flag = 0) {
-    if (lock.current) return;
+    if (lock.current || voice.loading !== null) return;
     const message = draft.trim();
     if (kind === "turn" && (!message || moves.length >= 20)) return;
+    voice.stop();
+    if (voice.isEnabled()) voice.prepare();
     lock.current = true;
     setBusy(true);
     setError("");
@@ -194,18 +200,19 @@ export function Arena() {
       kind === "turn"
         ? { setup, message, index: moves.length }
         : { turn, flag };
-    const signature = JSON.stringify([session.current, kind, data]);
+    const signature = JSON.stringify([session, kind, data]);
     if (signature !== lastRequest.current.signature)
       lastRequest.current = { signature, id: crypto.randomUUID() };
     const payload = {
       ...data,
-      session: session.current,
+      session: session,
       request: lastRequest.current.id,
     };
     try {
       if (kind === "turn") {
         const result = await post<Omit<TurnResult, "summary">>("turn", payload);
         setMoves((old) => [...old, { message, ...result, at: Date.now() }]);
+        if (voice.isEnabled()) void voice.play(moves.length, session);
         setDraft("");
         requestAnimationFrame(() =>
           document.querySelector(".duel article:last-child")?.scrollIntoView({
@@ -247,9 +254,7 @@ export function Arena() {
       <Notebook
         disabled={busy}
         getDuel={() =>
-          active && moves.length
-            ? { ...setup, id: session.current, moves }
-            : null
+          active && moves.length ? { ...setup, id: session, moves } : null
         }
       />
       <main>
@@ -266,8 +271,17 @@ export function Arena() {
                 ? "Your move. I’ll answer with one counterpoint."
                 : "Pick a side. I’ll take the other and mark any slips in your reasoning as we go."}
             </p>
+            <div className="voiceTools">
+              {!practice && voice.toggle}
+              {!displayed && voice.control(-1, "", busy)}
+            </div>
+            {!displayed && voice.error && <p role="status">{voice.error}</p>}
           </div>
-          <figure className="portrait">
+          <figure
+            className={
+              voice.playing !== null ? "portrait speaking" : "portrait"
+            }
+          >
             <div className="halo" />
             <span aria-hidden="true" className="spark">
               ✦
@@ -407,6 +421,7 @@ export function Arena() {
               </p>
               <button
                 onClick={() => {
+                  voice.clear();
                   setPractice(true);
                   setMoves([sample]);
                   requestAnimationFrame(() =>
@@ -504,7 +519,7 @@ export function Arena() {
                           <div className="actions">
                             {!f.review && (
                               <button
-                                disabled={busy}
+                                disabled={busy || voice.loading !== null}
                                 onClick={() => action("dispute", i, j)}
                               >
                                 Dispute this flag
@@ -525,12 +540,20 @@ export function Arena() {
                     ))}
                   </div>
                   <div className="slip">
-                    <p className="tag">Nib’s counterargument</p>
+                    <div className="voiceRow">
+                      <p className="tag">Nib’s counterargument</p>
+                      {voice.control(practice ? -1 : i, session, busy)}
+                    </div>
                     <Reply text={m.reply} animate={!practice} />
                   </div>
                 </article>
               ))}
             </div>
+            {voice.error && (
+              <p className="notice" role="status">
+                {voice.error}
+              </p>
+            )}
             {error && (
               <p role="alert" className="notice">
                 {error}
@@ -572,7 +595,10 @@ export function Arena() {
                 />
                 <div className="duelhead">
                   <small>{draft.length} / 1,200</small>
-                  <button className="primary" disabled={busy || !draft.trim()}>
+                  <button
+                    className="primary"
+                    disabled={busy || voice.loading !== null || !draft.trim()}
+                  >
                     Send move{" "}
                     <span className="penArrow forward" aria-hidden="true" />
                   </button>
