@@ -1,0 +1,329 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "attempts": 6,
+  "metrics": {
+    "coverage": 60,
+    "total": 60,
+    "tp": 36,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.972972972972973,
+    "recall": 1
+  },
+  "rows": [
+    {
+      "id": 0,
+      "predicted": [
+        "ad-hominem"
+      ]
+    },
+    {
+      "id": 17,
+      "predicted": []
+    },
+    {
+      "id": 34,
+      "predicted": [
+        "tu-quoque"
+      ]
+    },
+    {
+      "id": 51,
+      "predicted": [
+        "loaded-question"
+      ]
+    },
+    {
+      "id": 8,
+      "predicted": []
+    },
+    {
+      "id": 25,
+      "predicted": [
+        "post-hoc"
+      ]
+    },
+    {
+      "id": 42,
+      "predicted": [
+        "false-equivalence"
+      ]
+    },
+    {
+      "id": 59,
+      "predicted": []
+    },
+    {
+      "id": 16,
+      "predicted": [
+        "appeal-to-emotion"
+      ]
+    },
+    {
+      "id": 33,
+      "predicted": [
+        "tu-quoque"
+      ]
+    },
+    {
+      "id": 50,
+      "predicted": []
+    },
+    {
+      "id": 7,
+      "predicted": [
+        "false-dichotomy"
+      ]
+    },
+    {
+      "id": 24,
+      "predicted": [
+        "post-hoc"
+      ]
+    },
+    {
+      "id": 41,
+      "predicted": []
+    },
+    {
+      "id": 58,
+      "predicted": []
+    },
+    {
+      "id": 15,
+      "predicted": [
+        "appeal-to-emotion"
+      ]
+    },
+    {
+      "id": 32,
+      "predicted": []
+    },
+    {
+      "id": 49,
+      "predicted": [
+        "burden-of-proof-shift"
+      ]
+    },
+    {
+      "id": 6,
+      "predicted": [
+        "false-dichotomy"
+      ]
+    },
+    {
+      "id": 23,
+      "predicted": []
+    },
+    {
+      "id": 40,
+      "predicted": [
+        "no-true-scotsman"
+      ]
+    },
+    {
+      "id": 57,
+      "predicted": []
+    },
+    {
+      "id": 14,
+      "predicted": []
+    },
+    {
+      "id": 31,
+      "predicted": [
+        "red-herring"
+      ]
+    },
+    {
+      "id": 48,
+      "predicted": [
+        "burden-of-proof-shift"
+      ]
+    },
+    {
+      "id": 5,
+      "predicted": []
+    },
+    {
+      "id": 22,
+      "predicted": [
+        "hasty-generalization"
+      ]
+    },
+    {
+      "id": 39,
+      "predicted": [
+        "no-true-scotsman"
+      ]
+    },
+    {
+      "id": 56,
+      "predicted": []
+    },
+    {
+      "id": 13,
+      "predicted": [
+        "appeal-to-authority"
+      ]
+    },
+    {
+      "id": 30,
+      "predicted": [
+        "red-herring"
+      ]
+    },
+    {
+      "id": 47,
+      "predicted": []
+    },
+    {
+      "id": 4,
+      "predicted": [
+        "straw-man"
+      ]
+    },
+    {
+      "id": 21,
+      "predicted": [
+        "hasty-generalization"
+      ]
+    },
+    {
+      "id": 38,
+      "predicted": []
+    },
+    {
+      "id": 55,
+      "predicted": []
+    },
+    {
+      "id": 12,
+      "predicted": [
+        "appeal-to-authority"
+      ]
+    },
+    {
+      "id": 29,
+      "predicted": []
+    },
+    {
+      "id": 46,
+      "predicted": [
+        "moving-goalposts"
+      ]
+    },
+    {
+      "id": 3,
+      "predicted": [
+        "straw-man"
+      ]
+    },
+    {
+      "id": 20,
+      "predicted": []
+    },
+    {
+      "id": 37,
+      "predicted": [
+        "appeal-to-nature"
+      ]
+    },
+    {
+      "id": 54,
+      "predicted": []
+    },
+    {
+      "id": 11,
+      "predicted": []
+    },
+    {
+      "id": 28,
+      "predicted": [
+        "circular-reasoning"
+      ]
+    },
+    {
+      "id": 45,
+      "predicted": [
+        "moving-goalposts"
+      ]
+    },
+    {
+      "id": 2,
+      "predicted": []
+    },
+    {
+      "id": 19,
+      "predicted": [
+        "bandwagon"
+      ]
+    },
+    {
+      "id": 36,
+      "predicted": [
+        "appeal-to-nature"
+      ]
+    },
+    {
+      "id": 53,
+      "predicted": [
+        "loaded-question"
+      ]
+    },
+    {
+      "id": 10,
+      "predicted": [
+        "slippery-slope"
+      ]
+    },
+    {
+      "id": 27,
+      "predicted": [
+        "circular-reasoning"
+      ]
+    },
+    {
+      "id": 44,
+      "predicted": []
+    },
+    {
+      "id": 1,
+      "predicted": [
+        "ad-hominem"
+      ]
+    },
+    {
+      "id": 18,
+      "predicted": [
+        "bandwagon"
+      ]
+    },
+    {
+      "id": 35,
+      "predicted": []
+    },
+    {
+      "id": 52,
+      "predicted": [
+        "loaded-question"
+      ]
+    },
+    {
+      "id": 9,
+      "predicted": [
+        "slippery-slope"
+      ]
+    },
+    {
+      "id": 26,
+      "predicted": []
+    },
+    {
+      "id": 43,
+      "predicted": [
+        "false-equivalence"
+      ]
+    }
+  ]
+}

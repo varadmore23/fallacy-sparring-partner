@@ -1,0 +1,60 @@
+ad-hominem|Her recycling proposal is wrong because she is so rude.
+ad-hominem|His bridge calculations must be false because he is a loser.
+near|His eyewitness account is unreliable because he was facing away.
+straw-man|You proposed one car-free Sunday. Banning all cars forever would be absurd, so your proposal fails.
+straw-man|You want less homework, so you want students to learn nothing. I reject that.
+near|You asked for shorter shifts. My concern is finding coverage for those hours.
+false-dichotomy|Either we ban phones entirely or we abandon education. There is no third option.
+false-dichotomy|You either endorse my exact housing plan or you hate renters.
+near|This switch has exactly two settings, so it must be on or off.
+slippery-slope|One late assignment will inevitably end all deadlines and then education itself.
+slippery-slope|Allow one food truck and soon every restaurant will close and the town will collapse.
+near|If the last bus leaves before the shift ends, workers who rely on it may miss their ride.
+appeal-to-authority|A movie star says this tax plan works, so it must work.
+appeal-to-authority|My favorite singer declared the bridge structurally sound, which settles the engineering question.
+near|The structural engineer inspected the beams, so I give her assessment some weight.
+appeal-to-emotion|The thought of being wrong terrifies me, so my answer must be correct.
+appeal-to-emotion|Think of how sad the inventor would feel. That proves the machine works.
+near|I value the peace of mind that paid leave offers families.
+bandwagon|Everybody believes this diet works, which proves it works.
+bandwagon|The whole class chose answer B, so B must be correct.
+near|The poll suggests this proposal is popular among respondents.
+hasty-generalization|I met two rude cyclists today, so every cyclist is rude.
+hasty-generalization|One laptop from this brand broke, so all its laptops are defective.
+near|Both laptops I tested were noisy. I need a bigger sample.
+post-hoc|Sales rose after we changed the logo, so the timing alone proves the logo caused the rise.
+post-hoc|I wore lucky socks before the win, so wearing them caused our victory.
+near|Sales rose after the redesign. Could seasonality explain it?
+circular-reasoning|The rule is fair because it is just, and it is just because it is fair.
+circular-reasoning|This book is trustworthy because it says it is, and we can trust that claim because the book is trustworthy.
+near|The rule is fair because everyone can appeal under the same conditions.
+red-herring|You asked whether the dam leaks. Forget leaks and admire the mayor's new suit instead.
+red-herring|Why discuss the missing budget receipts when our football team just won?
+near|The budget matters here because repairs require funding.
+tu-quoque|Your argument against littering is wrong because you litter too.
+tu-quoque|Your advice about saving money is invalid because you spend recklessly yourself.
+near|You promised to recycle but threw away the bottles. Your conduct contradicts your promise.
+appeal-to-nature|The herb is natural, so it is guaranteed safe.
+appeal-to-nature|Anything synthetic is bad simply because it is unnatural.
+near|I like the scent of fresh pine.
+no-true-scotsman|I said all fans attend every game. Your cousin missed one? Then by definition she is no real fan.
+no-true-scotsman|I claimed all poets love rhyme. A poet who dislikes it? Then he cannot be a true poet.
+near|The race requires a registration number under its published rules. He lacks one.
+false-equivalence|A typo and a forged contract both involve writing, so they deserve the same punishment.
+false-equivalence|A candle and a forest fire both burn, so they pose identical risks.
+near|Candles and forest fires both involve combustion, despite very different risks.
+moving-goalposts|I promised one receipt would settle it. Now that you have shown one, I demand five before I accept it.
+moving-goalposts|I agreed a passing grade would suffice. You passed, but now only a perfect score will count.
+near|The bridge was damaged after inspection, so I want another safety check.
+burden-of-proof-shift|Invisible dragons exist because you cannot prove they do not.
+burden-of-proof-shift|My theory is true until you disprove it. I need no evidence.
+near|You claim the policy cut costs. What evidence supports that?
+loaded-question|You deny cheating, but when did you stop cheating on exams?
+loaded-question|Why do you secretly sabotage the team even though you deny ever doing so?
+near|Did you change the report, and if so, why?
+negative|Homework can help students practice reasoning.
+negative|I think the city should plant more trees.
+negative|I am unsure whether the sample is representative.
+negative|A longer lunch break might reduce stress.
+negative|What would change your mind about remote work?
+negative|I disagree with the conclusion.
