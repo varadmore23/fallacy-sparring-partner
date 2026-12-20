@@ -87,10 +87,15 @@ function Reply({ text, animate }: { text: string; animate: boolean }) {
 }
 async function post<T>(path: string, data: unknown): Promise<T> {
   const res = await fetch("/api/" + path, {
+    signal: AbortSignal.timeout(58000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
+  if (!res.headers.get("content-type")?.includes("application/json"))
+    throw new Error(
+      "The arena connection was interrupted. Your draft is still here. Try again.",
+    );
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || "I smudged that move. Try again.");
   return json;
@@ -174,6 +179,14 @@ export function Arena() {
         const result = await post<Omit<TurnResult, "summary">>("turn", payload);
         setMoves((old) => [...old, { message, ...result, at: Date.now() }]);
         setDraft("");
+        requestAnimationFrame(() =>
+          document
+            .querySelector(".duel article:last-child")
+            ?.scrollIntoView({
+              block: "nearest",
+              behavior: reduced ? "instant" : "smooth",
+            }),
+        );
         setMood(moves.length === 19 ? "celebrating" : result.mood);
       } else {
         const review = practice
@@ -187,7 +200,11 @@ export function Arena() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "My pen stalled. Try again.",
+        err instanceof TypeError || err instanceof DOMException
+          ? "I lost the connection. Your draft is safe. Try sending again."
+          : err instanceof Error
+            ? err.message
+            : "My pen stalled. Try again.",
       );
       setMood("oops");
     } finally {

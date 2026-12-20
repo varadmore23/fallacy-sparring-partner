@@ -34,12 +34,22 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
     Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
   try {
     const origin = req.headers.get("origin");
-    if (
-      origin &&
-      new URL(origin).host !==
-        (req.headers.get("host") ?? new URL(req.url).host)
-    )
-      return send({ error: "Open the arena to make a move." }, 403);
+    const host = req.headers.get("host") ?? new URL(req.url).host;
+    const site = req.headers.get("sec-fetch-site");
+    // A preview proxy can rewrite Host. Never trust arbitrary forwarded hosts.
+    const allowed =
+      origin === null ||
+      (origin === process.env.ARENA_PUBLIC_ORIGIN && Boolean(origin)) ||
+      origin === "https://" + host ||
+      origin === "http://" + host;
+    if (!allowed || site === "cross-site")
+      return send(
+        {
+          error:
+            "This page address is not authorized. Reopen the current arena link and retry.",
+        },
+        403,
+      );
     if (!req.headers.get("content-type")?.includes("application/json"))
       return send({ error: "Expected JSON." }, 415);
     const reader = req.body?.getReader();

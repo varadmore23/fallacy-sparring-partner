@@ -7,3 +7,5 @@
 - [ ] 5 Landing, onboarding, polish, accessibility and OG image.
 - [ ] 6 Golden evals, measured precision/recall and regression suite.
 - [ ] 7 GitHub and Vercel preview and production verification.
+
+Preview fix: reproduced origin mismatch, configured exact ARENA_PUBLIC_ORIGIN, and verified homework submission with the preview Origin header in Chromium (live Gemini HTTP 200, 1/20). Typecheck, lint, nine unit tests, production build and arena browser regression passed.
