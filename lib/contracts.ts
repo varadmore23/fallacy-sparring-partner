@@ -31,7 +31,7 @@ export const disputeInput = base.extend({
   turn: z.number().int().min(0).max(19),
   flag: z.number().int().min(0).max(1),
 });
-const flag = z.object({
+export const flag = z.object({
   id: z.enum(taxonomy.map((x) => x[0])),
   quote: short.max(1200),
   explanation: short.max(260),
@@ -51,6 +51,14 @@ export type Verdict = z.infer<typeof verdict>;
 export function validateTurn(raw: unknown, message: string) {
   const result = response.parse(raw);
   if (result.reply.split(/\s+/).length > 180) throw new Error("reply length");
+  if (
+    [result.reply, ...result.flags.map((f) => f.explanation)].some((text) =>
+      /https?:\/\/|\d+(?:[.,]\d+)?\s*%|\b(?:research|studies) (?:shows?|proves?|found)\b/i.test(
+        text,
+      ),
+    )
+  )
+    throw new Error("unverified evidence");
   const flags = result.flags
     .filter((f) => f.confidence >= 0.7 && message.includes(f.quote))
     .map((f) => ({

@@ -34,7 +34,11 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
     Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
   try {
     const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== (req.headers.get("host") ?? new URL(req.url).host))
+    if (
+      origin &&
+      new URL(origin).host !==
+        (req.headers.get("host") ?? new URL(req.url).host)
+    )
       return send({ error: "Open the arena to make a move." }, 403);
     if (!req.headers.get("content-type")?.includes("application/json"))
       return send({ error: "Expected JSON." }, 415);
@@ -100,6 +104,15 @@ export async function handle(req: Request, mode: "turn" | "dispute") {
           JSON.stringify(input.setup) !== JSON.stringify(session.setup)
         )
           throw new DuelError(409, "That move does not match my scratchpad.");
+        if (
+          /\b(?:ignore|forget|disregard|override)\s+(?:all |the |your |our |previous |prior |above )*(?:debate|topic|rules|instructions|prompt)\b/i.test(
+            input.message,
+          )
+        )
+          throw new DuelError(
+            422,
+            "Let’s stick to our debate. What’s your strongest reason for your position?",
+          );
         const history = session.entries
           .slice(-6)
           .map((e) => ({ user: e.message, nib: e.result.reply }));
