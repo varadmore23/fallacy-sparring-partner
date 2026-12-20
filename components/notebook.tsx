@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { Theme } from "./theme";
 import dynamic from "next/dynamic";
-const GoogleButton = dynamic(
-  () => import("./google").then((m) => m.GoogleButton),
+const FirebaseLogin = dynamic(
+  () => import("./firebase-login").then((m) => m.FirebaseLogin),
   { ssr: false, loading: () => <p>Loading sign-in options…</p> },
 );
 import { Nib } from "./nib";
@@ -192,6 +192,7 @@ export function Notebook({
     [message, setMessage] = useState(""),
     [saving, setSaving] = useState(false);
   async function run(task: () => Promise<void>) {
+    dialog.current?.scrollTo(0, 0);
     setBusy(true);
     setMessage("");
     try {
@@ -255,8 +256,11 @@ export function Notebook({
       </header>
       <dialog
         onClose={(e) => {
-          e.currentTarget.querySelector("form")?.reset();
+          e.currentTarget
+            .querySelectorAll("form")
+            .forEach((form) => form.reset());
           setOpened(false);
+          setCreate(false);
         }}
         aria-label="Reasoning notebook"
         data-login={!account && !demo}
@@ -287,21 +291,7 @@ export function Notebook({
         {demo ? (
           <Dashboard demo duels={example()} />
         ) : !account ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget);
-              void run(async () => {
-                const a = await unlock(
-                  String(form.get("name")).trim(),
-                  String(form.get("password")),
-                  create,
-                );
-                setAccount(a);
-                if (saving) await save(a);
-              });
-            }}
-          >
+          <>
             <h2>
               {create
                 ? "Create local profile"
@@ -314,52 +304,69 @@ export function Notebook({
               switching devices.
             </p>
             {opened && (
-              <GoogleButton
+              <FirebaseLogin
                 disabled={busy}
-                connect={(login) =>
-                  void run(async () => {
-                    const a = await login();
-                    setAccount(a);
-                    if (saving) await save(a);
-                  })
-                }
+                run={run}
+                notify={setMessage}
+                connect={async (a) => {
+                  setAccount(a);
+                  if (saving) await save(a);
+                }}
               />
             )}
-            <p className="divider">Local profile</p>
-            <label>
-              Profile name
-              <input
-                name="name"
-                required
-                pattern=".*\S.*"
-                maxLength={50}
-                autoComplete="username"
-              />
-            </label>
-            <label>
-              Password (10+ characters)
-              <input
-                name="password"
-                required
-                type="password"
-                minLength={10}
-                autoComplete={create ? "new-password" : "current-password"}
-              />
-            </label>
-            <button disabled={busy} className="primary">
-              {create ? "Create profile" : "Sign in"}
-            </button>{" "}
-            <button
-              disabled={busy}
-              type="button"
-              onClick={() => {
-                setCreate(!create);
-                setMessage("");
-              }}
-            >
-              {create ? "Use existing profile" : "Create local profile"}
-            </button>
-          </form>
+            <details className="localLogin">
+              <summary>Use a local profile</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = new FormData(e.currentTarget);
+                  void run(async () => {
+                    const a = await unlock(
+                      String(form.get("name")).trim(),
+                      String(form.get("password")),
+                      create,
+                    );
+                    setAccount(a);
+                    if (saving) await save(a);
+                  });
+                }}
+              >
+                <label>
+                  Profile name
+                  <input
+                    name="name"
+                    required
+                    pattern=".*\S.*"
+                    maxLength={50}
+                    autoComplete="username"
+                  />
+                </label>
+                <label>
+                  Password (10+ characters)
+                  <input
+                    name="password"
+                    required
+                    type="password"
+                    minLength={10}
+                    autoComplete={create ? "new-password" : "current-password"}
+                  />
+                </label>
+                <button disabled={busy} className="primary">
+                  {create ? "Create profile" : "Sign in"}
+                </button>{" "}
+                <button
+                  disabled={busy}
+                  type="button"
+                  onClick={() => {
+                    setCreate(!create);
+                    setMessage("");
+                  }}
+                >
+                  {create ? "Use existing profile" : "Create local profile"}
+                </button>
+              </form>
+            </details>
+          </>
         ) : (
           <>
             <div className="duelhead">

@@ -21,7 +21,7 @@ export type Account = {
 export async function unlock(
   name: string,
   password: string,
-  create: boolean | "google",
+  create: boolean | "firebase",
 ): Promise<Account> {
   const saved = await vaults.get(name);
   if (create === true && saved)

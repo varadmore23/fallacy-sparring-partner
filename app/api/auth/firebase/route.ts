@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const secret = process.env.NIB_VAULT_SECRET,
     projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   if (!projectId || !secret || secret.length < 32)
-    return json({ error: "Google sign-in needs server setup." }, 503);
+    return json({ error: "Firebase sign-in needs server setup." }, 503);
   const token = request.headers
     .get("authorization")
     ?.match(/^Bearer (\S+)$/)?.[1];
@@ -21,11 +21,18 @@ export async function POST(request: Request) {
       getApps().find((a) => a.name === "nib") ??
       initializeApp({ projectId }, "nib");
     const identity = await getAuth(app).verifyIdToken(token);
+    const provider = identity.firebase.sign_in_provider;
     if (
-      !identity.email_verified ||
-      identity.firebase.sign_in_provider !== "google.com"
+      !identity.email ||
+      !(
+        provider === "password" ||
+        (provider === "google.com" && identity.email_verified)
+      )
     )
-      return json({ error: "Choose a verified Google account." }, 403);
+      return json(
+        { error: "Use email and password or a verified Google account." },
+        403,
+      );
     // Stable per-project identity. Email addresses can change.
     const derive = (purpose: string) =>
       createHmac("sha256", secret)

@@ -84,10 +84,11 @@ test("header sign-in, Google option and local profile round trip", async ({
   await expect(
     dialog.getByRole("button", { name: "Continue with Google" }),
   ).toBeVisible();
+  await dialog.getByText("Use a local profile").click();
   await dialog.getByRole("button", { name: "Create local profile" }).click();
   const submit = async (name: string) => {
     await dialog.getByLabel("Profile name").fill("River");
-    await dialog.locator("input[type=password]").fill("sample passphrase");
+    await dialog.locator(".localLogin input[type=password]").fill("sample passphrase");
     await dialog.getByRole("button", { name, exact: true }).click();
     await expect(
       dialog.getByRole("heading", { name: "Reasoning profile" }),
@@ -95,6 +96,7 @@ test("header sign-in, Google option and local profile round trip", async ({
   };
   await submit("Create profile");
   await dialog.getByRole("button", { name: "Sign out" }).click();
+  await dialog.getByText("Use a local profile").click();
   await submit("Sign in");
   await page.keyboard.press("Escape");
   await expect(page.locator("header")).toContainText("River");
