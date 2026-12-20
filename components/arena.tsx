@@ -8,18 +8,21 @@ import {
   type TurnResult,
   type Verdict,
 } from "../lib/contracts";
+import { taxonomy } from "../lib/taxonomy";
+import { Notebook } from "./notebook";
 import { Nib } from "./nib";
 type Flag = TurnResult["flags"][number] & {
   review?: Verdict;
   excluded?: boolean;
 };
-type Move = { message: string; reply: string; flags: Flag[] };
+type Move = { at: number; message: string; reply: string; flags: Flag[] };
 const topics = [
   "A four-day workweek",
   "Homework in schools",
   "Free public transport",
 ];
 const sample: Move = {
+  at: 0,
   message: "Everyone wants a four-day week, so it must be the best schedule.",
   reply:
     "A crowded cheering section tells us what people want. What makes four days better for the people doing the work?",
@@ -169,7 +172,7 @@ export function Arena() {
     try {
       if (kind === "turn") {
         const result = await post<Omit<TurnResult, "summary">>("turn", payload);
-        setMoves((old) => [...old, { message, ...result }]);
+        setMoves((old) => [...old, { message, ...result, at: Date.now() }]);
         setDraft("");
         setMood(moves.length === 19 ? "celebrating" : result.mood);
       } else {
@@ -195,6 +198,14 @@ export function Arena() {
   const displayed = active || practice;
   return (
     <>
+      <Notebook
+        disabled={busy}
+        getDuel={() =>
+          active && moves.length
+            ? { ...setup, id: session.current, moves }
+            : null
+        }
+      />
       <section className="hero">
         <div>
           <p className="tag">
@@ -210,6 +221,12 @@ export function Arena() {
         </div>
         <figure className="portrait">
           <div className="halo" />
+          <span aria-hidden="true" className="spark">
+            ✦
+          </span>
+          <span aria-hidden="true" className="spark second">
+            ✧
+          </span>
           <Nib mood={mood} />
           <button
             className="signature"
@@ -220,6 +237,20 @@ export function Arena() {
           </button>
         </figure>
       </section>
+      {!displayed && (
+        <details className="field">
+          <summary>Inside Nib’s field guide · 18 fallacies</summary>
+          <div className="guide">
+            {taxonomy.map(([id, meaning, exception]) => (
+              <div key={id}>
+                <b>{id.replaceAll("-", " ")}</b>
+                <p>{meaning}</p>
+                <small>Exception · {exception}</small>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {!displayed ? (
         <div className="columns">
           <form className="sheet setup" onSubmit={start}>

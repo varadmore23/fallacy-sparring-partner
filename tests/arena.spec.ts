@@ -29,7 +29,9 @@ test("guest practice, unavailable provider, then controlled annotated turn", asy
   await draft.fill("Everybody agrees");
   if (process.env.TEST_NO_KEY) {
     await button("Send move").click();
-    await expect(page.locator("main").getByRole("alert")).toContainText("Gemini setup");
+    await expect(page.locator("main").getByRole("alert")).toContainText(
+      "Gemini setup",
+    );
     await expect(draft).toHaveValue("Everybody agrees");
   }
   await page.route("**/api/turn", (route) =>
