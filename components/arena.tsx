@@ -1,0 +1,469 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  tones,
+  type Mood,
+  type Setup,
+  type TurnResult,
+  type Verdict,
+} from "../lib/contracts";
+import { Nib } from "./nib";
+type Flag = TurnResult["flags"][number] & {
+  review?: Verdict;
+  excluded?: boolean;
+};
+type Move = { message: string; reply: string; flags: Flag[] };
+const topics = [
+  "A four-day workweek",
+  "Homework in schools",
+  "Free public transport",
+];
+const sample: Move = {
+  message: "Everyone wants a four-day week, so it must be the best schedule.",
+  reply:
+    "A crowded cheering section tells us what people want. What makes four days better for the people doing the work?",
+  flags: [
+    {
+      id: "bandwagon",
+      quote: "Everyone wants a four-day week",
+      start: 0,
+      end: 30,
+      confidence: 0.94,
+      explanation:
+        "Popularity alone doesn’t establish which schedule works best.",
+    },
+  ],
+};
+function Annotated({ move }: { move: Move }) {
+  const edges = Array.from(
+    new Set([
+      0,
+      move.message.length,
+      ...move.flags.filter((f) => !f.excluded).flatMap((f) => [f.start, f.end]),
+    ]),
+  ).sort((a, b) => a - b);
+  return (
+    <p className="argument">
+      {edges.slice(0, -1).map((start, i) => {
+        const part = move.message.slice(start, edges[i + 1]);
+        return move.flags.some(
+          (f) => !f.excluded && f.start <= start && f.end > start,
+        ) ? (
+          <mark key={start}>{part}</mark>
+        ) : (
+          <span key={start}>{part}</span>
+        );
+      })}
+    </p>
+  );
+}
+function Reply({ text, animate }: { text: string; animate: boolean }) {
+  const reduced = useReducedMotion();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!animate || reduced) return;
+    const id = setInterval(
+      () =>
+        setCount((n) => {
+          if (n + 12 >= text.length) clearInterval(id);
+          return n + 12;
+        }),
+      25,
+    );
+    return () => clearInterval(id);
+  }, [text, animate, reduced]);
+  return (
+    <p>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {animate && !reduced ? text.slice(0, count) : text}
+      </span>
+    </p>
+  );
+}
+async function post<T>(path: string, data: unknown): Promise<T> {
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || "I smudged that move. Try again.");
+  return json;
+}
+export function Arena() {
+  const [setup, setSetup] = useState<Setup>({
+    topic: "",
+    stance: "for",
+    tone: "Playful Rival",
+  });
+  const [active, setActive] = useState(false),
+    [practice, setPractice] = useState(false),
+    [moves, setMoves] = useState<Move[]>([]);
+  const [draft, setDraft] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [mood, setMood] = useState<Mood>("idle");
+  const [confirm, setConfirm] = useState(false),
+    [egg, setEgg] = useState(false);
+  const session = useRef(""),
+    lock = useRef(false),
+    lastRequest = useRef({ signature: "", id: "" });
+  const input = useRef<HTMLTextAreaElement>(null),
+    topic = useRef<HTMLInputElement>(null),
+    reduced = useReducedMotion();
+  function start(e: FormEvent) {
+    e.preventDefault();
+    if (!setup.topic.trim()) return;
+    session.current = crypto.randomUUID();
+    setActive(true);
+    setPractice(false);
+    setMood("idle");
+    requestAnimationFrame(() => input.current?.focus());
+  }
+  function reset() {
+    setActive(false);
+    setPractice(false);
+    setMoves([]);
+    setDraft("");
+    setError("");
+    setConfirm(false);
+    setMood("idle");
+    requestAnimationFrame(() => topic.current?.focus());
+  }
+  function patch(turn: number, index: number, change: Partial<Flag>) {
+    setMoves((old) =>
+      old.map((m, i) =>
+        i !== turn
+          ? m
+          : {
+              ...m,
+              flags: m.flags.map((f, j) =>
+                j === index ? { ...f, ...change } : f,
+              ),
+            },
+      ),
+    );
+  }
+  async function action(kind: "turn" | "dispute", turn = 0, flag = 0) {
+    if (lock.current) return;
+    const message = draft.trim();
+    if (kind === "turn" && (!message || moves.length >= 20)) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    setMood("thinking");
+    const data =
+      kind === "turn"
+        ? { setup, message, index: moves.length }
+        : { turn, flag };
+    const signature = JSON.stringify([session.current, kind, data]);
+    if (signature !== lastRequest.current.signature)
+      lastRequest.current = { signature, id: crypto.randomUUID() };
+    const payload = {
+      ...data,
+      session: session.current,
+      request: lastRequest.current.id,
+    };
+    try {
+      if (kind === "turn") {
+        const result = await post<Omit<TurnResult, "summary">>("turn", payload);
+        setMoves((old) => [...old, { message, ...result }]);
+        setDraft("");
+        setMood(moves.length === 19 ? "celebrating" : result.mood);
+      } else {
+        const review = practice
+          ? {
+              upheld: true,
+              reason: "The conclusion still rests on how many people want it.",
+            }
+          : await post<Verdict>("dispute", payload);
+        patch(turn, flag, { review, excluded: !review.upheld });
+        setMood(review.upheld ? "thinking" : "oops");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "My pen stalled. Try again.",
+      );
+      setMood("oops");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  const displayed = active || practice;
+  return (
+    <>
+      <section className="hero">
+        <div>
+          <p className="tag">
+            <span className="dot" /> The debate arena
+          </p>
+          <h1>
+            Make your <em>case.</em>
+          </h1>
+          <p className="intro">
+            Pick a side. Nib takes the other. See exactly where your reasoning
+            holds up.
+          </p>
+        </div>
+        <figure className="portrait">
+          <div className="halo" />
+          <Nib mood={mood} />
+          <button
+            className="signature"
+            onClick={() => setEgg(!egg)}
+            aria-label="Ask Nib about the monocle"
+          >
+            {egg ? "For fine print, naturally." : "Nib, in the margins"} ↗
+          </button>
+        </figure>
+      </section>
+      {!displayed ? (
+        <div className="columns">
+          <form className="sheet setup" onSubmit={start}>
+            <p className="tag">Duel setup</p>
+            <h2>Pick your battleground.</h2>
+            <label htmlFor="topic">Debate topic</label>
+            <input
+              ref={topic}
+              id="topic"
+              maxLength={180}
+              required
+              placeholder="What’s worth debating?"
+              value={setup.topic}
+              onChange={(e) => setSetup({ ...setup, topic: e.target.value })}
+            />
+            <div className="chips">
+              {topics.map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  onClick={() => setSetup({ ...setup, topic: t })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div className="pair">
+              <label>
+                Your stance
+                <select
+                  value={setup.stance}
+                  onChange={(e) =>
+                    setSetup({
+                      ...setup,
+                      stance: e.target.value as Setup["stance"],
+                    })
+                  }
+                >
+                  <option value="for">Argue for</option>
+                  <option value="against">Argue against</option>
+                </select>
+              </label>
+              <label>
+                Nib’s tone
+                <select
+                  value={setup.tone}
+                  onChange={(e) =>
+                    setSetup({
+                      ...setup,
+                      tone: e.target.value as Setup["tone"],
+                    })
+                  }
+                >
+                  {tones.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <button className="primary">
+              Enter the arena <span>→</span>
+            </button>
+            <p className="fine">
+              Your debates are sent to Gemini. Don&apos;t share anything
+              sensitive.
+            </p>
+          </form>
+          <aside className="sample">
+            <p className="tag">Scripted practice</p>
+            <h2>Meet the red pen.</h2>
+            <blockquote>
+              “<mark>Everyone wants a four-day week</mark>, so it must be the
+              best schedule.”
+            </blockquote>
+            <span className="stamp">Bandwagon</span>
+            <p>Peek at a marked-up exchange before your first duel.</p>
+            <button
+              onClick={() => {
+                setPractice(true);
+                setMoves([sample]);
+                setMood("smug");
+              }}
+            >
+              Try the sample ↗
+            </button>
+          </aside>
+        </div>
+      ) : (
+        <section className="duel">
+          <div className="duelhead">
+            <div>
+              <p className="tag">
+                {practice
+                  ? "Scripted practice · no API usage"
+                  : "Guest duel · " + moves.length + " / 20 turns"}
+              </p>
+              <h2>{practice ? topics[0] : setup.topic}</h2>
+              <p>
+                {practice
+                  ? "Your stance: for"
+                  : "You argue " + setup.stance + " · " + setup.tone}
+              </p>
+            </div>
+            <button
+              disabled={busy}
+              onClick={() =>
+                moves.length && !practice ? setConfirm(true) : reset()
+              }
+            >
+              Leave duel
+            </button>
+          </div>
+          {confirm && (
+            <div className="notice">
+              <p>Leave this guest duel? Its turns will be cleared.</p>
+              <button onClick={reset}>Leave and clear</button>{" "}
+              <button onClick={() => setConfirm(false)}>Keep debating</button>
+            </div>
+          )}
+          {!moves.length && (
+            <div className="slip">
+              <p className="tag">Nib</p>
+              <p>
+                {setup.tone === "Gentle Coach"
+                  ? "Take your time. What’s your strongest reason?"
+                  : setup.tone === "Ruthless Professor"
+                    ? "State your thesis and defend your first premise."
+                    : "My pen is ready. Give me your best reason."}
+              </p>
+            </div>
+          )}
+          <div
+            role="log"
+            aria-label="Debate transcript"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            {moves.map((m, i) => (
+              <article key={i}>
+                <div className="slip user">
+                  <p className="tag">Your move · {i + 1}</p>
+                  <Annotated move={m} />
+                  {m.flags.length === 0 && <small>No fallacy found.</small>}
+                  {m.flags.map((f, j) => (
+                    <div className="margin" key={j}>
+                      <motion.span
+                        className="stamp"
+                        initial={reduced ? false : { scale: 1.18, rotate: -7 }}
+                        animate={{ scale: 1, rotate: -2 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 400,
+                          damping: 15,
+                        }}
+                      >
+                        {f.id.replaceAll("-", " ")}
+                      </motion.span>
+                      <p>{f.explanation}</p>
+                      {f.review && (
+                        <p>
+                          <b>Nib reconsidered.</b> {f.review.reason}
+                        </p>
+                      )}
+                      {f.excluded ? (
+                        <small>Marked wrong · excluded</small>
+                      ) : (
+                        <div className="actions">
+                          {!f.review && (
+                            <button
+                              disabled={busy}
+                              onClick={() => action("dispute", i, j)}
+                            >
+                              Dispute this flag
+                            </button>
+                          )}
+                          <button
+                            disabled={busy}
+                            onClick={() => {
+                              patch(i, j, { excluded: true });
+                              setMood("oops");
+                            }}
+                          >
+                            Mark wrong
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="slip">
+                  <p className="tag">Nib’s counterargument</p>
+                  <Reply text={m.reply} animate={!practice} />
+                </div>
+              </article>
+            ))}
+          </div>
+          {error && (
+            <p role="alert" className="notice">
+              {error}
+            </p>
+          )}
+          {busy && <p role="status">Nib is thinking…</p>}
+          {practice ? (
+            <button className="primary" onClick={reset}>
+              Choose a live topic →
+            </button>
+          ) : moves.length === 20 ? (
+            <p className="notice">
+              Pens down! Twenty moves in the books. Start another duel when
+              you’re ready.
+            </p>
+          ) : (
+            <form
+              className="composer sheet"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void action("turn");
+              }}
+            >
+              <label htmlFor="move">Your argument</label>
+              <textarea
+                ref={input}
+                id="move"
+                maxLength={1200}
+                rows={3}
+                value={draft}
+                disabled={busy}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="I’d argue that…"
+              />
+              <div className="duelhead">
+                <small>{draft.length} / 1,200</small>
+                <button className="primary" disabled={busy || !draft.trim()}>
+                  Send move →
+                </button>
+              </div>
+              <p className="fine">
+                Your debates are sent to Gemini. Don&apos;t share anything
+                sensitive.
+              </p>
+            </form>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
