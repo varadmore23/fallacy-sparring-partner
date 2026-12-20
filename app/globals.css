@@ -953,3 +953,35 @@ summary:focus-visible {
   rotate: 0deg;
   align-self: center;
 }
+.firebase .primary {
+  width: 100%;
+}
+.firebase .authLinks {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.firebase .authLinks button {
+  font-size: 14px;
+  border: none;
+  color: var(--teal);
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: auto;
+}
+.localLogin {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-bottom: 0;
+}
+.localLogin summary {
+  font-size: 15px;
+  font-weight: 600;
+}
+.notebook[data-login="true"] .firebase label {
+  margin: 10px 0;
+}
+.notebook[data-login="true"] .firebase input {
+  padding: 9px;
+}
