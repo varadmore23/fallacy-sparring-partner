@@ -11,6 +11,7 @@ const db = new Dexie("nib-local");
 db.version(1).stores({ vaults: "name" });
 const vaults = db.table<Vault, string>("vaults");
 export type Account = {
+  displayName?: string;
   name: string;
   key: CryptoKey;
   salt: Vault["salt"];
@@ -20,10 +21,10 @@ export type Account = {
 export async function unlock(
   name: string,
   password: string,
-  create: boolean,
+  create: boolean | "google",
 ): Promise<Account> {
   const saved = await vaults.get(name);
-  if (create && saved)
+  if (create === true && saved)
     throw Error("That profile already exists. Sign in instead.");
   if (!create && !saved) throw Error("No matching profile on this browser.");
   const salt = saved?.salt ?? crypto.getRandomValues(new Uint8Array(16));
